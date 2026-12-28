@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Ultra-quick, highly secure 1-to-1 video conferencing with a mutual 5-character handshake.",
+  "license": "MIT",
   "scripts": {
     "postinstall": "node scripts/copy-mediapipe.mjs",
     "dev": "tsx watch server/index.ts",

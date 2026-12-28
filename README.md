@@ -2,6 +2,47 @@
 
 Ultra-quick, highly secure 1-to-1 video calls. Two people open the site, swap a 5-character code, confirm a shared safety string, then talk peer-to-peer. No accounts, no database, no persistent logs.
 
+![Veil lobby: share your 5-character code, preview your camera, and choose a privacy filter](docs/images/lobby.jpg)
+
+## How to start a call
+
+You need two browsers, phones, or tabs, plus camera and microphone permission.
+
+1. Open Veil. Each person gets a private 5-character code that expires in five minutes. Tap **Copy** and send that code to your partner by any channel you already trust.
+2. Type your partner’s code and tap **Pair**. Pairing waits until **both** people have entered each other’s codes.
+3. When the codes match, both screens show the same safety symbols: three emoji plus a 6-digit hex code. Read them aloud. If they differ, tap **Decline**.
+4. If the symbols match, both people tap **Confirm & Connect**. The call starts only after both confirms.
+5. Talk peer-to-peer. Use **Clear**, **Face**, **Blur**, or **Pixel** if you want a local privacy filter. Tap **End** to hang up. Codes, keys, and handshake state are wiped immediately.
+
+### 1. Share codes and pair
+
+Each tab shows **Your code**. Enter the other person’s code under **Partner’s code**. A one-sided match waits; Veil pairs only after a mutual handshake.
+
+![Waiting after entering a partner code, until the other person enters yours](docs/images/waiting.jpg)
+
+### 2. Compare the safety symbols
+
+The emoji and hex string are computed in the browser from the encryption handshake. A signaling server that swapped keys would show different symbols on each side.
+
+![Mutual match screen with shared emoji and hex safety symbols](docs/images/confirm.jpg)
+
+### 3. Talk, with optional privacy filters
+
+After both confirms, audio and video travel directly between browsers. The badge shows the active protection, such as `E2EE + DTLS-SRTP`. Filters run on your device before video leaves the browser.
+
+![Live Veil call with remote video, local preview, and in-call controls](docs/images/call.jpg)
+
+![Face blur running locally in the lobby preview](docs/images/lobby-face-blur.jpg)
+
+![Pixelate applied to the local camera during a call](docs/images/call-pixelate.jpg)
+
+**Tips**
+
+- Use **New code** if the countdown expires or you want a fresh handshake.
+- **Flip** switches between front and rear cameras on phones.
+- If camera permission is off, you can still join audio-only after pairing.
+- Compare the safety symbols every time. That check is what detects a man-in-the-middle.
+
 ## Run locally
 
 ```bash
@@ -103,3 +144,9 @@ The process listens on `0.0.0.0:$PORT` (default `8787`) and upgrades `/ws` for s
 ## Tests
 
 `npm test` covers code generation and expiry, partial vs full mutual handshake, decline and disconnect cleanup, rate limiting, ECDH/SAS/AES-GCM derivation, directional frame keys, WebSocket origin/payload/heartbeat/connection limits, security headers, session caps, and privacy-filter track selection.
+
+## License
+
+Veil is released under the [MIT License](LICENSE).
+
+Third-party components keep their own licenses. Face blur uses Google MediaPipe Tasks Vision and the BlazeFace short-range model, which are Apache License 2.0.
