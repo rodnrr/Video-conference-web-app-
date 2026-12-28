@@ -59,6 +59,17 @@ describe('CSPRNG codes and session caps', () => {
   });
 });
 
+describe('rate limiter snapshots', () => {
+  it('drops expired buckets before persistence', () => {
+    let now = 0;
+    const limiter = new RateLimiter({ maxAttempts: 5, maxFailures: 5, windowMs: 1000 }, () => now);
+    limiter.recordAttempt('1.1.1.1');
+    limiter.recordFailure('1.1.1.1');
+    now = 1001;
+    expect(limiter.snapshot()).toEqual([]);
+  });
+});
+
 describe('websocket guards', () => {
   it('limits concurrent connections per IP and message bursts', () => {
     let now = 0;

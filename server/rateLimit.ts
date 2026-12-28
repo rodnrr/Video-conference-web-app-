@@ -4,10 +4,12 @@ export type RateLimitConfig = {
   windowMs: number;
 };
 
-type Bucket = {
+export type RateLimitBucket = {
   attempts: number[];
   failures: number[];
 };
+
+type Bucket = RateLimitBucket;
 
 export class RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
@@ -42,13 +44,42 @@ export class RateLimiter {
     this.buckets.delete(key);
   }
 
+  snapshot(): Array<[string, RateLimitBucket]> {
+    this.pruneAll();
+    return [...this.buckets.entries()].map(([key, bucket]) => [
+      key,
+      { attempts: [...bucket.attempts], failures: [...bucket.failures] },
+    ]);
+  }
+
+  restore(snapshot: Array<[string, RateLimitBucket]>): void {
+    this.buckets.clear();
+    for (const [key, bucket] of snapshot) {
+      this.buckets.set(key, { attempts: [...bucket.attempts], failures: [...bucket.failures] });
+    }
+    this.pruneAll();
+  }
+
   private prune(key: string): Bucket {
-    const cutoff = this.now() - this.config.windowMs;
     const existing = this.buckets.get(key) ?? { attempts: [], failures: [] };
-    existing.attempts = existing.attempts.filter((t) => t > cutoff);
-    existing.failures = existing.failures.filter((t) => t > cutoff);
+    this.pruneBucket(existing);
     this.buckets.set(key, existing);
     return existing;
+  }
+
+  private pruneAll(): void {
+    for (const [key, bucket] of this.buckets) {
+      this.pruneBucket(bucket);
+      if (bucket.attempts.length === 0 && bucket.failures.length === 0) {
+        this.buckets.delete(key);
+      }
+    }
+  }
+
+  private pruneBucket(bucket: Bucket): void {
+    const cutoff = this.now() - this.config.windowMs;
+    bucket.attempts = bucket.attempts.filter((t) => t > cutoff);
+    bucket.failures = bucket.failures.filter((t) => t > cutoff);
   }
 
   private retryAfter(stamps: number[]): number {

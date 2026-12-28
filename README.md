@@ -74,6 +74,19 @@ The browser fetches ICE servers from `/api/ice`. Media never transits the app se
 
 ## Deploy
 
+### Cloudflare
+
+Veil can run on Cloudflare Workers at [https://veil.rodroses.com](https://veil.rodroses.com). The React app is served as static assets. Signaling lives in one Durable Object so 5-character codes stay unique and the mutual handshake still happens in a single coordinator.
+
+```bash
+npm install
+npm run deploy
+```
+
+`wrangler.jsonc` attaches the custom domain `veil.rodroses.com`. Cloudflare creates the DNS record and certificate. Local Node hosting is unchanged: `npm run dev` and `npm start` still work.
+
+Optional Worker variables match the Node environment table: `TURN_*`, `ALLOWED_ORIGINS`, and the rate-limit / WebSocket caps.
+
 ### Docker
 
 ```bash

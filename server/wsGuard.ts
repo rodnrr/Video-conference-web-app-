@@ -45,4 +45,28 @@ export class WsGuard {
   connectionCount(ip: string): number {
     return this.connections.get(ip) ?? 0;
   }
+
+  snapshotMessages(): Array<[string, number[]]> {
+    const cutoff = this.now() - this.config.messageWindowMs;
+    for (const [id, stamps] of this.messages) {
+      const live = stamps.filter((t) => t > cutoff);
+      if (live.length === 0) this.messages.delete(id);
+      else this.messages.set(id, live);
+    }
+    return [...this.messages.entries()].map(([id, stamps]) => [id, [...stamps]]);
+  }
+
+  restoreMessages(snapshot: Array<[string, number[]]>): void {
+    this.messages.clear();
+    for (const [id, stamps] of snapshot) {
+      this.messages.set(id, [...stamps]);
+    }
+  }
+
+  rebuildConnections(ips: string[]): void {
+    this.connections.clear();
+    for (const ip of ips) {
+      this.connections.set(ip, (this.connections.get(ip) ?? 0) + 1);
+    }
+  }
 }
