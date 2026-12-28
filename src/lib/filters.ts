@@ -56,6 +56,10 @@ export class PrivacyPipeline {
     void this.initDetector();
   }
 
+  async retryMedia(): Promise<void> {
+    await this.openMedia(this.facingMode);
+  }
+
   async setFacingMode(mode: 'user' | 'environment'): Promise<void> {
     this.facingMode = mode;
     await this.openMedia(mode);

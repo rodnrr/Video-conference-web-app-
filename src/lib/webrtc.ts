@@ -9,12 +9,16 @@ export type CallHandles = {
 
 export async function fetchIceServers(): Promise<IceServerConfig[]> {
   try {
-    const res = await fetch('/api/ice');
-    const data = (await res.json()) as { iceServers: IceServerConfig[] };
-    return data.iceServers;
+    const res = await fetch('/api/ice', { cache: 'no-store' });
+    const data = (await res.json()) as { iceServers?: IceServerConfig[] };
+    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) return data.iceServers;
   } catch {
-    return [{ urls: 'stun:stun.l.google.com:19302' }];
+    /* fall through to public STUN */
   }
+  return [
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' },
+  ];
 }
 
 export function createPeerConnection(

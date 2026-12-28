@@ -1,5 +1,5 @@
-import type { IceServerConfig } from '../shared/protocol';
 import { isAllowedOrigin, parseAllowedOrigins, securityHeaders } from '../shared/httpSecurity';
+import { buildIceServers } from '../shared/ice';
 import type { Env } from './env';
 import { VeilLobby } from './lobby';
 
@@ -14,7 +14,12 @@ export default {
     }
 
     if (url.pathname === '/api/ice') {
-      return withSecurityHeaders(Response.json({ iceServers: buildIceServers(env) }));
+      const iceServers = await buildIceServers(env);
+      return withSecurityHeaders(
+        new Response(JSON.stringify({ iceServers }), {
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+        }),
+      );
     }
 
     if (url.pathname === '/ws') {
@@ -43,20 +48,4 @@ function withSecurityHeaders(response: Response): Response {
     statusText: response.statusText,
     headers,
   });
-}
-
-function buildIceServers(env: Env): IceServerConfig[] {
-  const servers: IceServerConfig[] = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ];
-  const turnUrls = env.TURN_URLS?.split(',').map((value) => value.trim()).filter(Boolean);
-  if (turnUrls && turnUrls.length > 0) {
-    servers.push({
-      urls: turnUrls.length === 1 ? turnUrls[0]! : turnUrls,
-      username: env.TURN_USERNAME,
-      credential: env.TURN_CREDENTIAL,
-    });
-  }
-  return servers;
 }
