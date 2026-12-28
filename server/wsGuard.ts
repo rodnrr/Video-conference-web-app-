@@ -47,6 +47,12 @@ export class WsGuard {
   }
 
   snapshotMessages(): Array<[string, number[]]> {
+    const cutoff = this.now() - this.config.messageWindowMs;
+    for (const [id, stamps] of this.messages) {
+      const live = stamps.filter((t) => t > cutoff);
+      if (live.length === 0) this.messages.delete(id);
+      else this.messages.set(id, live);
+    }
     return [...this.messages.entries()].map(([id, stamps]) => [id, [...stamps]]);
   }
 

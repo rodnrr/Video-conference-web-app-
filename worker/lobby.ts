@@ -83,11 +83,13 @@ export class VeilLobby extends DurableObject<Env> {
       return;
     }
 
-    const raw = typeof message === 'string' ? message : new TextDecoder().decode(message);
-    if (raw.length > this.maxPayloadBytes) {
+    const payloadBytes =
+      typeof message === 'string' ? new TextEncoder().encode(message).byteLength : message.byteLength;
+    if (payloadBytes > this.maxPayloadBytes) {
       ws.close(1009, 'payload_too_large');
       return;
     }
+    const raw = typeof message === 'string' ? message : new TextDecoder().decode(message);
     if (!this.guard.allowMessage(attachment.sessionId)) {
       this.send(ws, { type: 'error', reason: 'rate_limited' });
       ws.close(1008, 'message_rate');
