@@ -8,11 +8,13 @@
   "scripts": {
     "postinstall": "node scripts/copy-mediapipe.mjs",
     "dev": "tsx watch server/index.ts",
-    "build": "node scripts/copy-mediapipe.mjs && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.app.json --noEmit && vite build",
+    "build": "node scripts/copy-mediapipe.mjs && tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.worker.json --noEmit && vite build",
     "start": "NODE_ENV=production tsx server/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "NODE_ENV=production tsx server/index.ts"
+    "preview": "NODE_ENV=production tsx server/index.ts",
+    "cf:dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
   },
   "engines": {
     "node": ">=20"
@@ -26,6 +28,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
@@ -38,6 +41,7 @@
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

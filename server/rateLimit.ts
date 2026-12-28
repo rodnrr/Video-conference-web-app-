@@ -4,10 +4,12 @@ export type RateLimitConfig = {
   windowMs: number;
 };
 
-type Bucket = {
+export type RateLimitBucket = {
   attempts: number[];
   failures: number[];
 };
+
+type Bucket = RateLimitBucket;
 
 export class RateLimiter {
   private readonly buckets = new Map<string, Bucket>();
@@ -40,6 +42,20 @@ export class RateLimiter {
 
   reset(key: string): void {
     this.buckets.delete(key);
+  }
+
+  snapshot(): Array<[string, RateLimitBucket]> {
+    return [...this.buckets.entries()].map(([key, bucket]) => [
+      key,
+      { attempts: [...bucket.attempts], failures: [...bucket.failures] },
+    ]);
+  }
+
+  restore(snapshot: Array<[string, RateLimitBucket]>): void {
+    this.buckets.clear();
+    for (const [key, bucket] of snapshot) {
+      this.buckets.set(key, { attempts: [...bucket.attempts], failures: [...bucket.failures] });
+    }
   }
 
   private prune(key: string): Bucket {

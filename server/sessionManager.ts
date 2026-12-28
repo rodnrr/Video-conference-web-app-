@@ -37,6 +37,22 @@ export type EnterResult =
   | { ok: true; status: 'matched'; handshake: Handshake }
   | { ok: false; reason: EnterCodeFailure; retryAfterMs?: number };
 
+export type HandshakeSnapshot = {
+  id: string;
+  a: string;
+  b: string;
+  offererId: string;
+  confirmed: string[];
+  publicKeys: Array<[string, string]>;
+  started: boolean;
+};
+
+export type SessionManagerSnapshot = {
+  sessions: Session[];
+  codes: Array<[string, string]>;
+  handshakes: HandshakeSnapshot[];
+};
+
 export class SessionManager {
   private readonly sessions = new Map<string, Session>();
   private readonly codes = new Map<string, string>();
@@ -219,6 +235,43 @@ export class SessionManager {
     this.sessions.clear();
     this.codes.clear();
     this.handshakes.clear();
+  }
+
+  snapshot(): SessionManagerSnapshot {
+    return {
+      sessions: [...this.sessions.values()].map((session) => ({ ...session })),
+      codes: [...this.codes.entries()],
+      handshakes: [...this.handshakes.values()].map((handshake) => ({
+        id: handshake.id,
+        a: handshake.a,
+        b: handshake.b,
+        offererId: handshake.offererId,
+        confirmed: [...handshake.confirmed],
+        publicKeys: [...handshake.publicKeys.entries()],
+        started: handshake.started,
+      })),
+    };
+  }
+
+  restore(snapshot: SessionManagerSnapshot): void {
+    this.clear();
+    for (const session of snapshot.sessions) {
+      this.sessions.set(session.id, { ...session });
+    }
+    for (const [code, id] of snapshot.codes) {
+      this.codes.set(code, id);
+    }
+    for (const handshake of snapshot.handshakes) {
+      this.handshakes.set(handshake.id, {
+        id: handshake.id,
+        a: handshake.a,
+        b: handshake.b,
+        offererId: handshake.offererId,
+        confirmed: new Set(handshake.confirmed),
+        publicKeys: new Map(handshake.publicKeys),
+        started: handshake.started,
+      });
+    }
   }
 
   private createHandshake(a: Session, b: Session): Handshake {
