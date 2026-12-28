@@ -64,6 +64,7 @@ export default function App() {
   const [micOn, setMicOn] = useState(true);
   const [camOn, setCamOn] = useState(true);
   const [needsPlayTap, setNeedsPlayTap] = useState(false);
+  const [callProblem, setCallProblem] = useState('');
 
   const remaining = Math.max(0, expiresAt - now);
 
@@ -98,6 +99,7 @@ export default function App() {
     e2eeRef.current = null;
     setRemoteStream(null);
     setPcState('new');
+    setCallProblem('');
   }, []);
 
   const finishSas = useCallback(async (remotePublic: string) => {
@@ -142,7 +144,13 @@ export default function App() {
       iceServers,
       (payload) => signaling.send({ type: 'signal', payload }),
       (stream) => setRemoteStream(stream),
-      (state) => setPcState(state),
+      (state) => {
+        setPcState(state);
+        if (state === 'failed' || state === 'disconnected') {
+          setCallProblem('The video connection failed. Both phones need a network path that allows the call, then pair again.');
+        }
+        if (state === 'connected') setCallProblem('');
+      },
       e2ee,
     );
     callRef.current = handles;
@@ -192,7 +200,13 @@ export default function App() {
         setPartnerConfirmed(true);
         break;
       case 'call_ready':
-        await startCall();
+        try {
+          await startCall();
+        } catch {
+          teardownCall();
+          resetHandshakeUi();
+          setError('The call could not start. Pair again and keep both pages open.');
+        }
         break;
       case 'partner_declined':
         teardownCall();
@@ -338,6 +352,14 @@ export default function App() {
     pipelineRef.current?.setCameraEnabled(next);
   }
 
+  async function enableCamera() {
+    await pipelineRef.current?.retryMedia();
+    const pc = callRef.current?.pc;
+    if (pc && pipelineRef.current) {
+      await replaceVideoTrack(pc, pipelineRef.current.getOutgoingVideoTrack());
+    }
+  }
+
   function endCall() {
     teardownCall();
     signaling.send({ type: 'hangup' });
@@ -352,6 +374,16 @@ export default function App() {
     if (!remoteStream) return;
     void el.play().then(() => setNeedsPlayTap(false)).catch(() => setNeedsPlayTap(true));
   }, [remoteStream, phase]);
+
+  useEffect(() => {
+    if (phase !== 'call' || pcState === 'connected' || pcState === 'failed') return;
+    const id = window.setTimeout(() => {
+      if (callRef.current && callRef.current.pc.connectionState !== 'connected') {
+        setCallProblem('The video connection is taking too long. Pair again on both phones and keep both pages open.');
+      }
+    }, 15000);
+    return () => window.clearTimeout(id);
+  }, [phase, pcState]);
 
   const detectorNote =
     filter === 'face'
@@ -370,6 +402,11 @@ export default function App() {
           className="absolute inset-0 h-full w-full object-cover"
           data-testid="remote-video"
         />
+        {callProblem && (
+          <div className="absolute inset-x-4 top-20 z-20 rounded-2xl bg-rose-500/90 px-4 py-3 text-center text-sm font-medium text-white" data-testid="call-problem">
+            {callProblem}
+          </div>
+        )}
         {needsPlayTap && (
           <button
             type="button"
@@ -508,8 +545,15 @@ export default function App() {
           <div className="relative aspect-[3/4] bg-black sm:aspect-video">
             <PreviewCanvas canvas={previewCanvas} className="h-full w-full" mirrored={facing === 'user'} />
             {cameraDenied && (
-              <div className="absolute inset-x-0 bottom-0 bg-black/60 p-3 text-center text-sm text-amber-200">
-                Camera permission is off. You can still join audio-only after pairing.
+              <div className="absolute inset-x-0 bottom-0 space-y-2 bg-black/60 p-3 text-center text-sm text-amber-200">
+                <p>Camera permission is off. You can still join audio-only after pairing.</p>
+                <button
+                  type="button"
+                  className="rounded-full bg-amber-200 px-3 py-1 text-sm font-semibold text-slate-950"
+                  onClick={() => void enableCamera()}
+                >
+                  Enable camera
+                </button>
               </div>
             )}
           </div>

@@ -62,7 +62,16 @@ npm start
 
 ## TURN (optional)
 
-STUN is enabled by default. For strict mobile or corporate NATs, set TURN credentials in the environment:
+STUN is enabled by default, including `stun.cloudflare.com`. Phones on different networks, cellular carriers, or iCloud Private Relay often need a TURN relay.
+
+On Cloudflare, create a Realtime TURN key and store it as Worker secrets. The Worker then mints short-lived browser credentials. The TURN key itself never goes to the browser.
+
+```bash
+npx wrangler secret put TURN_KEY_ID
+npx wrangler secret put TURN_KEY_API_TOKEN
+```
+
+For the Node server, or for any other TURN provider, set static credentials:
 
 ```bash
 TURN_URLS=turn:turn.example.com:3478,turns:turn.example.com:5349
@@ -70,7 +79,7 @@ TURN_USERNAME=veil
 TURN_CREDENTIAL=secret
 ```
 
-The browser fetches ICE servers from `/api/ice`. Media never transits the app server.
+The browser fetches ICE servers from `/api/ice`. Media stays encrypted between the two browsers. A TURN relay only forwards that encrypted traffic when a direct path fails.
 
 ## Deploy
 
@@ -85,7 +94,7 @@ npm run deploy
 
 `wrangler.jsonc` attaches the custom domain `veil.rodroses.com`. Cloudflare creates the DNS record and certificate. Local Node hosting is unchanged: `npm run dev` and `npm start` still work.
 
-Optional Worker variables match the Node environment table: `TURN_*`, `ALLOWED_ORIGINS`, and the rate-limit / WebSocket caps.
+Optional Worker variables match the Node environment table: `TURN_*`, `ALLOWED_ORIGINS`, and the rate-limit / WebSocket caps. For Cloudflare hosting, also set the `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` secrets so calls can relay across strict networks.
 
 ### Docker
 
@@ -153,6 +162,8 @@ The process listens on `0.0.0.0:$PORT` (default `8787`) and upgrades `/ws` for s
 | `TURN_URLS` | unset | Comma-separated TURN URLs |
 | `TURN_USERNAME` | unset | TURN username |
 | `TURN_CREDENTIAL` | unset | TURN credential |
+| `TURN_KEY_ID` | unset | Cloudflare Realtime TURN key id |
+| `TURN_KEY_API_TOKEN` | unset | Cloudflare Realtime TURN key secret |
 
 ## Tests
 

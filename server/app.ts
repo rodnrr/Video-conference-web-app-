@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import express, { type Express } from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { DEFAULT_CODE_TTL_MS } from '../shared/codes.js';
-import type { ClientMessage, IceServerConfig, ServerMessage, SignalPayload } from '../shared/protocol.js';
+import { buildIceServers } from '../shared/ice.js';
+import type { ClientMessage, ServerMessage, SignalPayload } from '../shared/protocol.js';
 import { RateLimiter } from './rateLimit.js';
 import {
   clientIp,
@@ -80,7 +81,10 @@ export async function createVeilServer(options: VeilServerOptions = {}): Promise
   });
 
   app.get('/api/ice', (_req, res) => {
-    res.json({ iceServers: buildIceServers() });
+    void buildIceServers(process.env).then((iceServers) => {
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ iceServers });
+    });
   });
 
   const httpServer = createServer(app);
@@ -365,22 +369,6 @@ function isSignalPayload(payload: SignalPayload | undefined): payload is SignalP
   }
   if (payload.kind === 'ice') return true;
   return false;
-}
-
-function buildIceServers(): IceServerConfig[] {
-  const servers: IceServerConfig[] = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ];
-  const turnUrls = process.env.TURN_URLS?.split(',').map((s) => s.trim()).filter(Boolean);
-  if (turnUrls && turnUrls.length > 0) {
-    servers.push({
-      urls: turnUrls.length === 1 ? turnUrls[0]! : turnUrls,
-      username: process.env.TURN_USERNAME,
-      credential: process.env.TURN_CREDENTIAL,
-    });
-  }
-  return servers;
 }
 
 function currentPort(server: HttpServer): number {
